@@ -22,6 +22,10 @@ if [[ -n "$missing" ]]; then
     echo "Unresolved libraries:"; echo "$missing"; exit 1
 fi
 
+# VTP's first-run wizard tries to write the default (login screen) cursor to
+# /usr/share/icons/default/index.theme, which is read-only at runtime. Bake it.
+printf '[Icon Theme]\nInherits=vista-aero-drop\n' > /usr/share/icons/default/index.theme
+
 # ---------------------------------------------------------- PlymouthVista ---
 PV_SRC=/tmp/PlymouthVista
 git clone --depth 1 https://github.com/furkrn/PlymouthVista.git "$PV_SRC"
