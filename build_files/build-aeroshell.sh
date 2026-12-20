@@ -100,6 +100,7 @@ clone https://gitgud.io/aeroshell/uac-polkit-agent.git      uac-polkit-agent "$V
 build uac-polkit-agent -DCMAKE_INSTALL_LIBEXECDIR=libexec/kf6
 
 clone https://gitgud.io/aeroshell/smod.git                  smod             "$VTP_BRANCH"
+python3 /ctx/patches/smod-fractional-title.py smod
 build smod
 
 clone https://gitgud.io/aeroshell/aeroshell-workspace.git   aeroshell-workspace "$VTP_BRANCH"
