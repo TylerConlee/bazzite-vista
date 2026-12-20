@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Tinker
+Comment=robot
+Directories=stereo
+Example=theme-demo
+
+[stereo]
+OutputProfile=stereo

@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Pearl
+Comment=500 aeros
+Directories=stereo
+Example=theme-demo
+
+[stereo]
+OutputProfile=stereo

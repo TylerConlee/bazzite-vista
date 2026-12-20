@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Windows Default
+Comment=send help
+Directories=stereo
+Example=theme-demo
+
+[stereo]
+OutputProfile=stereo
