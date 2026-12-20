@@ -36,16 +36,36 @@ dnf5 install -y --setopt=install_weak_deps=False --skip-unavailable \
 
 export CMAKE_GENERATOR=Ninja
 
+# Upstream lives on gitgud.io; aeroshell-desktop on GitHub mirrors the core
+# repos at the same commits. Try gitgud first, then the mirror.
+declare -A MIRROR=(
+  [https://gitgud.io/aeroshell/libplasma.git]=https://github.com/aeroshell-desktop/libplasma.git
+  [https://gitgud.io/aeroshell/uac-polkit-agent.git]=https://github.com/aeroshell-desktop/uac-polkit-agent.git
+  [https://gitgud.io/aeroshell/smod.git]=https://github.com/aeroshell-desktop/smod.git
+  [https://gitgud.io/aeroshell/aeroshell-workspace.git]=https://github.com/aeroshell-desktop/aeroshell-workspace.git
+  [https://gitgud.io/aeroshell/aeroshell-kwin-components.git]=https://github.com/aeroshell-desktop/aeroshell-kwin-components.git
+  [https://gitgud.io/catpswin56/vistathemeplasma.git]=https://github.com/aeroshell-desktop/vistathemeplasma.git
+)
+
+try_clone() { # try_clone <url> <dir> <branch-or-empty>
+    local url=$1 dir=$2 branch=$3
+    rm -rf "$dir"
+    if [[ -n "$branch" ]] && timeout 60 git ls-remote --exit-code --heads "$url" "$branch" >/dev/null 2>&1; then
+        timeout 600 git clone --depth 1 -b "$branch" "$url" "$dir"
+    else
+        timeout 600 git clone --depth 1 "$url" "$dir"
+    fi
+}
+
 clone() { # clone <url> <dir> [branch]
     local url=$1 dir=$2 branch=${3:-}
-    for attempt in 1 2 3 4 5; do
-        rm -rf "$dir"
-        if [[ -n "$branch" ]] && git ls-remote --exit-code --heads "$url" "$branch" >/dev/null 2>&1; then
-            git clone --depth 1 -b "$branch" "$url" "$dir" && return 0
-        else
-            git clone --depth 1 "$url" "$dir" && return 0
-        fi
-        echo "clone of $url failed (attempt $attempt), retrying..."; sleep $((attempt * 10))
+    local urls=("$url"); [[ -n "${MIRROR[$url]:-}" ]] && urls+=("${MIRROR[$url]}")
+    for attempt in 1 2 3; do
+        for u in "${urls[@]}"; do
+            try_clone "$u" "$dir" "$branch" && { echo "cloned $dir from $u"; return 0; }
+            echo "clone of $u failed (attempt $attempt)"
+        done
+        sleep $((attempt * 15))
     done
     return 1
 }
@@ -98,6 +118,11 @@ build vistathemeplasma -DCMAKE_INSTALL_LIBEXECDIR=libexec
 # Vista Sidebar gadgets
 clone https://gitgud.io/catpswin56/win-gadgets.git          win-gadgets
 build win-gadgets
+
+# KWin plugins must run against the exact kwin build they were compiled
+# with; dnf may have pulled a newer kwin release in here alongside kwin-devel.
+rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' kwin kwin-common kwin-libs \
+    > "$OUT/usr/share/bazzite-vista/kwin-build.txt"
 
 # Anything that landed in /usr/local would vanish on an ostree system
 # (/usr/local -> /var/usrlocal). Fold it into /usr.

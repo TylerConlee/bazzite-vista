@@ -12,6 +12,10 @@ dnf5 install -y --setopt=install_weak_deps=False --skip-unavailable \
     kf6-qqc2-desktop-style layer-shell-qt polkit-qt6-1 \
     plymouth-plugin-script plymouth-scripts ImageMagick
 
+# Match kwin to the build the AeroShell KWin plugins were compiled against.
+dnf5 install -y $(cat /usr/share/bazzite-vista/kwin-build.txt)
+rpm -q kwin
+
 # Fail the build if any compiled AeroShell binary/plugin has unresolved libs.
 missing=$(sed 's|^/usr/local/|/usr/|' /usr/share/bazzite-vista/files.txt | sort -u | while read -r f; do
     [[ -f "$f" ]] || continue
