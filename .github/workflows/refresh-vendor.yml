@@ -1,0 +1,54 @@
+name: Refresh vendored upstream snapshots
+# Keeps vendor/<name> branches in sync with gitgud.io so image builds
+# can fall back to them when gitgud is down.
+
+on:
+  schedule:
+    - cron: "17 9 * * 0"  # weekly, Sunday 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: aeroshell-sddm-kcm,      path: aeroshell/aeroshell-sddm-kcm }
+          - { name: vistathemeplasma-icons,  path: aeroshell/vtp/vistathemeplasma-icons }
+          - { name: vistathemeplasma-sounds, path: aeroshell/vtp/vistathemeplasma-sounds }
+          - { name: wmp-toolbar-plasmoid,    path: catpswin56/wmp-toolbar-plasmoid }
+          - { name: win-gadgets,             path: catpswin56/win-gadgets }
+    steps:
+      - name: Clone upstream (with retries)
+        run: |
+          for i in 1 2 3 4 5; do
+            rm -rf src
+            git clone --depth 1 "https://gitgud.io/${{ matrix.path }}.git" src && exit 0
+            sleep $((i * 30))
+          done
+          echo "::warning::gitgud.io/${{ matrix.path }} unavailable; keeping existing snapshot"
+          exit 1
+      - name: Push snapshot if upstream changed
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sha=$(git -C src rev-parse HEAD)
+          remote="https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+          current=$(git ls-remote "$remote" "refs/heads/vendor/${{ matrix.name }}" | cut -f1)
+          if [ -n "$current" ]; then
+            git init -q tmp && git -C tmp fetch -q --depth 1 "$remote" "vendor/${{ matrix.name }}"
+            if git -C tmp log -1 --format=%s FETCH_HEAD | grep -q "$sha"; then
+              echo "Snapshot already at $sha"; exit 0
+            fi
+          fi
+          rm -rf src/.git
+          cd src
+          git init -q -b "vendor/${{ matrix.name }}"
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Vendor snapshot of https://gitgud.io/${{ matrix.path }} at $sha"
+          git push -f "$remote" "vendor/${{ matrix.name }}"

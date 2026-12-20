@@ -38,6 +38,7 @@ export CMAKE_GENERATOR=Ninja
 
 # Upstream lives on gitgud.io; aeroshell-desktop on GitHub mirrors the core
 # repos at the same commits. Try gitgud first, then the mirror.
+VENDOR_REPO=https://github.com/TylerConlee/bazzite-vista.git
 declare -A MIRROR=(
   [https://gitgud.io/aeroshell/libplasma.git]=https://github.com/aeroshell-desktop/libplasma.git
   [https://gitgud.io/aeroshell/uac-polkit-agent.git]=https://github.com/aeroshell-desktop/uac-polkit-agent.git
@@ -67,6 +68,13 @@ clone() { # clone <url> <dir> [branch]
         done
         sleep $((attempt * 15))
     done
+    # Last resort: snapshot kept in this repo's vendor/<dir> branch
+    # (refreshed weekly by .github/workflows/refresh-vendor.yml).
+    if try_clone "$VENDOR_REPO" "$dir" "vendor/$dir" && \
+       git -C "$dir" rev-parse --abbrev-ref HEAD | grep -qx "vendor/$dir"; then
+        echo "WARNING: upstream unavailable, using vendored snapshot for $dir: $(git -C "$dir" log -1 --format=%s)"
+        return 0
+    fi
     return 1
 }
 
