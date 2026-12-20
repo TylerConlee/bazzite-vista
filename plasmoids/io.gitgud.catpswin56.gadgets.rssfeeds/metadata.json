@@ -1,0 +1,24 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "catpswin56"
+            }
+        ],
+        "Category": "Gadgets",
+        "Description": "Follow the latest news, sports and entertainment titles.",
+        "EnabledByDefault": true,
+        "FormFactors": [
+            "tablet",
+            "handset",
+            "desktop"
+        ],
+        "Icon": "rssfeeds-gadget",
+        "Id": "io.gitgud.catpswin56.gadgets.rssfeeds",
+        "License": "GPL-2.0+",
+        "Name": "RSS Feeds",
+        "Website": "https://gitgud.io/catpswin56/win-gadgets"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
