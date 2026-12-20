@@ -100,8 +100,13 @@ build aeroshell-workspace
 clone https://gitgud.io/aeroshell/aeroshell-kwin-components.git aeroshell-kwin-components "$VTP_BRANCH"
 build aeroshell-kwin-components -DKWIN_BUILD_WAYLAND=ON
 
-clone https://gitgud.io/aeroshell/aeroshell-sddm-kcm.git    aeroshell-sddm-kcm "$VTP_BRANCH"
-build aeroshell-sddm-kcm
+# Optional: SDDM theme settings page. Bazzite uses Plasma Login Manager, not
+# SDDM, so a gitgud outage here shouldn't fail the whole image.
+if clone https://gitgud.io/aeroshell/aeroshell-sddm-kcm.git aeroshell-sddm-kcm "$VTP_BRANCH"; then
+    build aeroshell-sddm-kcm
+else
+    echo "WARNING: skipping aeroshell-sddm-kcm (upstream unavailable)"
+fi
 
 clone https://gitgud.io/aeroshell/vtp/vistathemeplasma-icons.git  vistathemeplasma-icons
 build vistathemeplasma-icons
