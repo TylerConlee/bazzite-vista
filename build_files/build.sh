@@ -26,6 +26,16 @@ if [[ -n "$missing" ]]; then
     echo "Unresolved libraries:"; echo "$missing"; exit 1
 fi
 
+# Desktop icon labels render through a Qt5Compat DropShadow layer that draws
+# nothing on this NVIDIA/Wayland setup, hiding the labels entirely. Disable
+# the layer; the delegate's own two-tone outline text still gives contrast.
+DELEGATE=/usr/share/plasma/plasmoids/io.gitgud.catpswin56.desktopcontainment/contents/ui/FolderItemDelegate.qml
+if grep -q 'layer.enabled: true' "$DELEGATE"; then
+    sed -i '0,/layer.enabled: true/s//layer.enabled: false \/\/ bazzite-vista: DropShadow layer hides labels/' "$DELEGATE"
+else
+    echo "WARNING: desktop label layer patch no longer applies; check upstream FolderItemDelegate.qml"
+fi
+
 # VTP's first-run wizard tries to write the default (login screen) cursor to
 # /usr/share/icons/default/index.theme, which is read-only at runtime. Bake it.
 printf '[Icon Theme]\nInherits=vista-aero-drop\n' > /usr/share/icons/default/index.theme
